@@ -37,6 +37,7 @@ class Casino:
         balances: CasinoBalance,
         *,
         stat: CasinoStatistic,
+        rng: random.Random,
         config: CasinoConfig | None = None,
         effects: EffectEngine | None = None,
     ) -> None:
@@ -46,7 +47,7 @@ class Casino:
         self._stat = stat
 
         self._config = (config or CasinoConfig()).with_defaults()
-        self._rng = random.Random(self._config.seed)
+        self._rng = rng
         self.balance = self._config.casino_base_bal
 
         self._effects = effects or EffectEngine()
@@ -239,7 +240,7 @@ class Casino:
         logger.info(f'стая распущена имя {flock.name} размер {flock.count}')
         return []
 
-    def _event_panic(self) -> list[object]:
+    def _event_panic(self) -> list[Effect]:
         # паника заставляет игрока потерять все деньги в пользу банка казино
         player = self._pick_player(require_balance=True, require_not_stunned=False)
         if player is None:
@@ -299,7 +300,7 @@ class Casino:
         p = self._config.self_attack_base - diff * self._config.self_attack_lucky_scale
         return clamp01(p)
 
-    def _sync_by_effects(self, effects: list[object]) -> None:
+    def _sync_by_effects(self, effects: list[Effect]) -> None:
         for eff in effects:
             if isinstance(eff, OnceStealBalance):
                 self._sync_entity(eff.source)
